@@ -41,6 +41,8 @@ from .pnf import get_filename, get_extension
 from .pnf import get_cache_name
 from .pnf import filename_from_url, filename_from_data
 
+from .filter import check_group, filter_text
+
 
 def md_esc(text: str) -> str:
     if text is None:
@@ -106,5 +108,7 @@ __all__ = [
     #   Others
     #
     'md_esc',
+
+    'check_group', 'filter_text',
 
 ]

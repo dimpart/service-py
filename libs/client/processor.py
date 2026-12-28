@@ -33,6 +33,8 @@ from dimples import CommonFacebook, CommonMessenger
 
 from dimples.client import ClientMessageProcessor
 
+from ..utils import check_group
+
 
 class Service(ABC):
     """ Service Handler """
@@ -72,6 +74,10 @@ class ClientProcessor(ClientMessageProcessor, ABC):
 
     # Override
     async def process_content(self, content: Content, r_msg: ReliableMessage) -> List[Content]:
+        ok = await check_group(content=content, envelope=r_msg.envelope, facebook=self.facebook)
+        if not ok:
+            self.error('group message error: %s -> %s', r_msg.sender, content)
+            return []
         service = self.__service
         responses = await service.handle_request(content=content, envelope=r_msg.envelope)
         if responses is None:

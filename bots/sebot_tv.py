@@ -59,7 +59,7 @@ class BotMessageProcessor(ClientProcessor):
         shared = GlobalVariable()
         config = shared.config
         # create & run service
-        service = LiveStreamService(config=config)
+        service = LiveStreamService(config=config, facebook=self.facebook)
         # Runner.thread_run(runner=service)
         thr = Runner.async_thread(coro=service.run())
         thr.start()

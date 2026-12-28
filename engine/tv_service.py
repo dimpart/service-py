@@ -28,6 +28,7 @@ from typing import List, Dict
 from dimples import Content
 from dimples import FileContent, TextContent
 from dimples import CustomizedContent
+from dimples import Facebook
 
 from tvbox.lives import LiveParser
 from tvbox import LiveConfig
@@ -48,7 +49,7 @@ class LiveStreamService(BaseService, Logging):
                 '* All live stream sources are contributed by the netizens with a spirit of sharing;\n' \
                 '* Before presenting them to you, the service bot scans all sources to verify their availability.'
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, facebook: Facebook):
         super().__init__()
         index_uri = config.get_string(section='tvbox', option='index')
         assert index_uri is not None and len(index_uri) > 0, 'failed to get index url: %s' % config
@@ -62,6 +63,11 @@ class LiveStreamService(BaseService, Logging):
         self.__loader = LiveLoader(config=LiveConfig(info=info),
                                    parser=LiveParser(),
                                    scanner=LiveScanner())
+        self.__facebook = facebook
+
+    @property
+    def facebook(self) -> Facebook:
+        return self.__facebook
 
     @property
     def loader(self) -> LiveLoader:
@@ -97,15 +103,10 @@ class LiveStreamService(BaseService, Logging):
 
     async def _request_lives(self, content: Content, request: Request):
         # get keywords
-        keywords = content.get_str(key='keywords')
-        if keywords is None or len(keywords) == 0:
-            keywords = content.get_str(key='title')
-            if keywords is None or len(keywords) == 0:
-                # keywords = await request.get_text(facebook=self.facebook)
-                keywords = content.get_str(key='text')
-                if keywords is None:
-                    self.error(msg='text content error: %s' % content)
-                    return
+        keywords = await request.get_text(facebook=self.facebook)
+        if keywords is None:
+            self.error(msg='text content error: %s' % content)
+            return
         command = keywords.strip().lower()
         # TV command
         if command == 'live stream sources':

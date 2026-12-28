@@ -33,13 +33,16 @@ from dimples import Envelope
 from dimples import Content
 from dimples import TextContent, FileContent
 from dimples import AppContent, CustomizedContent
+from dimples import Facebook
 
+from libs.utils import filter_text
+from libs.utils import Logging
 from libs.utils import Runner
 from libs.client import Emitter
 from libs.client import Service
 
 
-class Request:
+class Request(Logging):
 
     def __init__(self, envelope: Envelope, content: Content):
         super().__init__()
@@ -55,12 +58,19 @@ class Request:
         return self.__body
 
     @property
+    def sender(self) -> ID:
+        return self.envelope.sender
+
+    @property
     def identifier(self) -> ID:
-        sender = self.__head.sender
-        group = self.__body.group
+        group = self.content.group
         if group is None:
-            group = self.__head.sender
-        return sender if group is None else group
+            return self.sender
+        elif group.is_broadcast:
+            self.error('group id error: %s, %s', group, self.content)
+            return self.sender
+        else:
+            return group
 
     @property
     def time(self) -> Optional[DateTime]:
@@ -68,6 +78,20 @@ class Request:
         if req_time is None:
             req_time = self.__head.time
         return req_time
+
+    async def get_text(self, facebook: Facebook) -> Optional[str]:
+        content = self.content
+        # get text
+        text = content.get_str(key='keywords')
+        if text is None or len(text) == 0:
+            text = content.get_str(key='title')
+            if text is None or len(text) == 0:
+                text = content.get_str(key='text')
+                if text is None or len(text) == 0:
+                    # not found
+                    return None
+        # OK
+        return await filter_text(text=text, content=content, envelope=self.envelope, facebook=facebook)
 
 
 class BaseService(Runner, Service, ABC):

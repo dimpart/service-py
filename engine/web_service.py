@@ -30,6 +30,7 @@ from typing import Optional, Tuple, Dict
 from dimples import Content
 from dimples import FileContent, TextContent
 from dimples import CustomizedContent
+from dimples import Facebook
 from dimples import SharedCacheManager
 from dimples import Storage
 
@@ -143,9 +144,14 @@ class WebMaster(Logging):
 
 class WebPageService(BaseService, Logging):
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, facebook: Facebook):
         super().__init__()
         self.__master = WebMaster(config=config)
+        self.__facebook = facebook
+
+    @property
+    def facebook(self) -> Facebook:
+        return self.__facebook
 
     @property
     def master(self) -> WebMaster:
@@ -182,15 +188,10 @@ class WebPageService(BaseService, Logging):
 
     async def _request_homepage(self, content: Content, request: Request):
         # get keywords
-        keywords = content.get_str(key='keywords')
-        if keywords is None or len(keywords) == 0:
-            keywords = content.get_str(key='title')
-            if keywords is None or len(keywords) == 0:
-                # keywords = await request.get_text(facebook=self.facebook)
-                keywords = content.get_str(key='text')
-                if keywords is None:
-                    self.error(msg='text content error: %s' % content)
-                    return
+        keywords = await request.get_text(facebook=self.facebook)
+        if keywords is None:
+            self.error(msg='text content error: %s' % content)
+            return
         title = keywords.strip().lower()
         # load page content with title
         text, fmt = await self._get_page_content(title=title)

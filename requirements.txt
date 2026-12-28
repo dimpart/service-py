@@ -37,4 +37,4 @@ tvbox==1.0.0
 # dimax==2.5.0
 # dimsdk==2.5.0
 
-dimples==2.1.1
+dimples==2.1.2
